@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <title>İlişki Destek Asistanı</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 1em; }
+        #chat-box { border: 1px solid #ccc; padding: 1em; height: 400px; overflow-y: auto; margin-bottom: 1em; }
+        .user-msg { color: blue; margin: 0.5em 0; }
+        .bot-msg { color: green; margin: 0.5em 0; }
+        form { display: flex; }
+        input[type="text"] { flex: 1; padding: 0.5em; }
+        button { padding: 0.5em 1em; margin-left: 0.5em; }
+        #clear-btn { margin-top: 10px; padding: 0.5em 1em; background-color: #e74c3c; color: white; border: none; cursor: pointer; }
+        #clear-btn:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+    <h1>İlişki Destek Asistanı</h1>
+    <div id="chat-box">
+        {% for msg in chat %}
+            {% if msg.role == 'user' %}
+                <div class="user-msg"><strong>Sen:</strong> {{ msg.content }}</div>
+            {% else %}
+                <div class="bot-msg"><strong>Asistan:</strong> {{ msg.content }}</div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    <form id="chat-form">
+        <input type="text" id="user_input" autocomplete="off" placeholder="Sorunu yaz..." required />
+        <button type="submit">Gönder</button>
+    </form>
+    <button id="clear-btn">Temizle</button>
+
+    <script>
+        const form = document.getElementById("chat-form");
+        const chatBox = document.getElementById("chat-box");
+        const clearBtn = document.getElementById("clear-btn");
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const userInput = document.getElementById("user_input").value.trim();
+            if (!userInput) return;
+
+            // Kullanıcı mesajını göster
+            const userMsgDiv = document.createElement("div");
+            userMsgDiv.className = "user-msg";
+            userMsgDiv.innerHTML = `<strong>Sen:</strong> ${userInput}`;
+            chatBox.appendChild(userMsgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Inputu temizle
+            document.getElementById("user_input").value = "";
+
+            // Sunucuya soruyu gönder
+            const response = await fetch("/ask", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({ user_input: userInput }),
+            });
+
+            const data = await response.json();
+
+            // Asistan cevabını göster
+            const botMsgDiv = document.createElement("div");
+            botMsgDiv.className = "bot-msg";
+            botMsgDiv.innerHTML = `<strong>Asistan:</strong> ${data.answer}`;
+            chatBox.appendChild(botMsgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        };
+
+        clearBtn.onclick = async () => {
+            const response = await fetch("/clear", { method: "POST" });
+            const data = await response.json();
+            if (data.status === "cleared") {
+                chatBox.innerHTML = "";
+            }
+        };
+    </script>
+</body>
+</html>
